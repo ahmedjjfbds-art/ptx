@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="html-tag">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ELOMERA | Maison de Couture</title>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@300;500&display=swap" rel="stylesheet">
+    <style>
+        :root { --gold: #c5a059; --black: #0a0a0a; --white: #ffffff; --transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        body { background: var(--black); color: var(--white); font-family: 'Cairo', sans-serif; margin: 0; overflow-x: hidden; }
+        
+        header { padding: 15px 5%; background: rgba(10,10,10,0.98); display: flex; justify-content: space-between; align-items: center; border-bottom: 0.5px solid rgba(197,160,89,0.2); position: sticky; top: 0; z-index: 1000; }
+        .logo { font-family: 'Amiri', serif; font-size: 26px; color: var(--gold); text-decoration: none; letter-spacing: 6px; text-transform: uppercase; }
+
+        /* الأقسام */
+        #home-page, #product-detail-page, #story-section, #admin-page, #login-page { display: none; }
+        #home-page { display: block; } 
+
+        /* الأزرار والتنقل */
+        .tabs-container { display: flex; justify-content: center; padding: 30px 0; gap: 20px; background: var(--black); flex-wrap: wrap; }
+        .tab-btn { background: none; border: none; color: #555; cursor: pointer; font-size: 13px; text-transform: uppercase; letter-spacing: 2px; font-family: 'Cairo'; }
+        .tab-btn.active { color: var(--gold); border-bottom: 1px solid var(--gold); }
+        
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); background: var(--white); gap: 1px; }
+        .card { background: white; padding: 20px; text-align: center; color: black; }
+        .card img { width: 100%; height: 400px; object-fit: contain; cursor: pointer; }
+        
+        /* صفحات الفورم */
+        .form-section { padding: 80px 5%; min-height: 100vh; background: #f9f9f9; color: #333; }
+        .form-container { max-width: 500px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .form-input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; font-family: 'Cairo'; }
+        
+        /* تفاصيل المنتج */
+        .badge { background: #eee; padding: 5px 10px; border-radius: 4px; font-size: 12px; margin-left: 5px; display: inline-block; }
+        .stock-label { color: #d9534f; font-weight: bold; font-size: 14px; }
+
+        /* السلة */
+        #cart-sidebar { position: fixed; top: 0; left: -100%; width: 320px; height: 100%; background: var(--white); color: var(--black); z-index: 2000; transition: var(--transition); padding: 30px 20px; display: flex; flex-direction: column; }
+        #cart-sidebar.active { left: 0; }
+        .buy-btn { background: var(--black); color: white; width: 100%; padding: 15px; border: none; cursor: pointer; margin-top: 15px; font-family: 'Cairo'; font-weight: bold; }
+
+        footer { padding: 50px; text-align: center; font-size: 10px; letter-spacing: 2px; color: #444; border-top: 0.5px solid #222; }
+        .user-status { font-size: 12px; color: var(--gold); cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div id="user-display" class="user-status" onclick="showSection('login')">دخول الزوار</div>
+        <a href="#" class="logo" onclick="showSection('home')">ELOMERA</a>
+        <div onclick="toggleCart()" style="cursor:pointer; color: var(--gold);">السلة (<span id="cart-count">0</span>)</div>
+    </header>
+
+    <div id="home-page">
+        <nav class="tabs-container">
+            <button class="tab-btn active" id="tab-abaya" onclick="switchTab('abaya', this)">العبايات</button>
+            <button class="tab-btn" id="tab-perfume" onclick="switchTab('perfume', this)">العطور</button>
+            <button class="tab-btn" onclick="showSection('story')">قصتنا</button>
+            <button class="tab-btn" onclick="checkAdminAuth()">لوحة الإدارة</button>
+        </nav>
+        <main class="grid" id="main-display"></main>
+    </div>
+
+    <!-- صفحة الإدارة المحدثة -->
+    <section id="admin-page" class="form-section">
+        <div class="form-container">
+            <h2 style="font-family: 'Amiri'; color: var(--gold); text-align: center;">إدارة المخزون</h2>
+            <input type="text" id="admin-p-name" class="form-input" placeholder="اسم المنتج">
+            <input type="number" id="admin-p-price" class="form-input" placeholder="السعر">
+            <input type="text" id="admin-p-img" class="form-input" placeholder="رابط الصورة">
+            <input type="text" id="admin-p-sizes" class="form-input" placeholder="المقاسات المتوفرة (مثال: S, M, L)">
+            <input type="text" id="admin-p-colors" class="form-input" placeholder="الألوان المتوفرة (مثال: أسود, كحلي)">
+            <input type="number" id="admin-p-stock" class="form-input" placeholder="القطع المتبقية">
+            <select id="admin-p-type" class="form-input">
+                <option value="abaya">عباية</option>
+                <option value="perfume">عطر</option>
+            </select>
+            <button class="buy-btn" onclick="addNewProduct()">إضافة للمتجر</button>
+            <div id="admin-products-list" style="margin-top: 20px;"></div>
+            <button class="buy-btn" onclick="showSection('home')" style="background: #666;">خروج</button>
+        </div>
+    </section>
+
+    <!-- صفحة تفاصيل المنتج المحدثة -->
+    <section id="product-detail-page" style="background: white; color: black; padding: 50px 10%;">
+        <button onclick="showSection('home')" style="background:none; border:none; cursor:pointer;">➔ عودة</button>
+        <div id="detail-content" style="display: flex; flex-wrap: wrap; gap: 40px; margin-top: 20px;">
+            <img id="detail-img" style="width: 100%; max-width: 400px; object-fit: contain;">
+            <div style="flex: 1;">
+                <h2 id="detail-name" style="font-family: 'Amiri'; font-size: 30px; margin-bottom: 5px;"></h2>
+                <p id="detail-price" style="color: var(--gold); font-size: 24px; margin-top: 0;"></p>
+                <hr>
+                <div style="margin: 20px 0;">
+                    <p><strong>المقاسات المتاحة:</strong> <span id="detail-sizes"></span></p>
+                    <p><strong>الألوان المتاحة:</strong> <span id="detail-colors"></span></p>
+                    <p class="stock-label">المتبقي في المخزون: <span id="detail-stock"></span> قطعة</p>
+                </div>
+                <button class="buy-btn" id="add-to-cart-btn">إضافة للحقيبة</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- الأقسام الأخرى -->
+    <section id="login-page" class="form-section">
+        <div class="form-container" style="text-align: center;">
+            <h2 style="font-family: 'Amiri'; color: var(--gold);">تسجيل دخول</h2>
+            <input type="text" id="user-name-input" class="form-input" placeholder="الاسم">
+            <button class="buy-btn" onclick="loginUser()">دخول</button>
+        </div>
+    </section>
+
+    <section id="story-section" style="padding: 100px 10%; text-align: center;">
+        <h2 style="font-family: 'Amiri'; color: var(--gold); font-size: 35px;">حكاية إلوميرا</h2>
+        <p>فخامة التصميم ودقة التنفيذ.</p>
+        <div class="back-link" onclick="showSection('home')">➔ العودة للمتجر</div>
+    </section>
+
+    <!-- السلة -->
+    <div id="cart-sidebar">
+        <h3>حقيبة التسوق</h3>
+        <div id="cart-items-list" style="flex-grow:1; overflow-y:auto;"></div>
+        <p>الإجمالي: <span id="cart-total">0</span> SAR</p>
+        <button class="buy-btn" style="background:#25d366" onclick="checkoutWhatsApp()">تأكيد الطلب</button>
+        <button onclick="toggleCart()" style="color:red; background:none; border:none; margin-top:10px; cursor:pointer;">إغلاق</button>
+    </div>
+
+    <footer> PARIS • RIYADH • DUBAI <br> © 2026 ELOMERA </footer>
+
+    <script>
+        const myNumber = "201210586401";
+        let products = JSON.parse(localStorage.getItem('elomera_db')) || [];
+        let cart = [];
+        let currentUserName = "";
+
+        function showSection(sectionId) {
+            const ids = ['home-page', 'story-section', 'product-detail-page', 'admin-page', 'login-page'];
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if(el) el.style.display = 'none';
+            });
+            const target = document.getElementById(sectionId === 'home' ? 'home-page' : sectionId + '-page');
+            if(target) target.style.display = 'block';
+            else if(document.getElementById(sectionId + '-section')) document.getElementById(sectionId + '-section').style.display = 'block';
+            window.scrollTo(0,0);
+        }
+
+        function loginUser() {
+            const name = document.getElementById('user-name-input').value;
+            if(name.trim()) {
+                currentUserName = name;
+                document.getElementById('user-display').innerText = "مرحباً، " + name;
+                showSection('home');
+            }
+        }
+
+        function checkAdminAuth() {
+            if(prompt("كلمة مرور الإدارة:") === "admin123") {
+                showSection('admin');
+                renderAdminProducts();
+            } else { alert("خطأ!"); }
+        }
+
+        function addNewProduct() {
+            const name = document.getElementById('admin-p-name').value;
+            const price = document.getElementById('admin-p-price').value;
+            const img = document.getElementById('admin-p-img').value;
+            const type = document.getElementById('admin-p-type').value;
+            const sizes = document.getElementById('admin-p-sizes').value;
+            const colors = document.getElementById('admin-p-colors').value;
+            const stock = document.getElementById('admin-p-stock').value;
+
+            if(name && price && img) {
+                products.push({ 
+                    id: Date.now(), name, price, img, type, 
+                    sizes: sizes || 'N/A', 
+                    colors: colors || 'N/A', 
+                    stock: stock || 0 
+                });
+                localStorage.setItem('elomera_db', JSON.stringify(products));
+                render(); renderAdminProducts();
+                alert("تم الإضافة بنجاح");
+            }
+        }
+
+        function renderAdminProducts() {
+            const list = document.getElementById('admin-products-list');
+            list.innerHTML = products.map(p => `
+                <div style="border-bottom:1px solid #ddd; padding:10px; color:#333; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <b>${p.name}</b> <br>
+                        <small>المخزون: ${p.stock} | المقاسات: ${p.sizes}</small>
+                    </div>
+                    <button onclick="deleteProduct(${p.id})" style="color:red; border:none; background:none; cursor:pointer;">حذف</button>
+                </div>
+            `).join('');
+        }
+
+        function deleteProduct(id) {
+            products = products.filter(p => p.id !== id);
+            localStorage.setItem('elomera_db', JSON.stringify(products));
+            renderAdminProducts();
+            render();
+        }
+
+        function render() {
+            const container = document.getElementById('main-display');
+            const activeTab = document.getElementById('tab-abaya').classList.contains('active') ? 'abaya' : 'perfume';
+            const filtered = products.filter(p => p.type === activeTab);
+            container.innerHTML = filtered.map(p => `
+                <div class="card">
+                    <img src="${p.img}" onclick="openDetail(${p.id})">
+                    <h3>${p.name}</h3>
+                    <p>${p.price} SAR</p>
+                    <button class="buy-btn" onclick="addToCart(${p.id})">إضافة للسلة</button>
+                </div>
+            `).join('');
+        }
+
+        function openDetail(id) {
+            const p = products.find(prod => prod.id === id);
+            document.getElementById('detail-img').src = p.img;
+            document.getElementById('detail-name').innerText = p.name;
+            document.getElementById('detail-price').innerText = p.price + " SAR";
+            document.getElementById('detail-sizes').innerText = p.sizes;
+            document.getElementById('detail-colors').innerText = p.colors;
+            document.getElementById('detail-stock').innerText = p.stock;
+            document.getElementById('add-to-cart-btn').onclick = () => addToCart(p.id);
+            showSection('detail');
+        }
+
+        function addToCart(id) {
+            const p = products.find(prod => prod.id === id);
+            if(p.stock <= 0) return alert("نفدت الكمية!");
+            cart.push(p);
+            updateCartUI();
+            toggleCart();
+        }
+
+        function updateCartUI() {
+            document.getElementById('cart-count').innerText = cart.length;
+            let total = 0;
+            document.getElementById('cart-items-list').innerHTML = cart.map(item => {
+                total += parseInt(item.price);
+                return `<div style="display:flex; justify-content:space-between; color:black; padding:5px 0; border-bottom:1px solid #eee;">
+                    <span>${item.name}</span><span>${item.price} SAR</span>
+                </div>`;
+            }).join('');
+            document.getElementById('cart-total').innerText = total;
+        }
+
+        function toggleCart() { document.getElementById('cart-sidebar').classList.toggle('active'); }
+
+        function switchTab(type, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            showSection('home');
+            render();
+        }
+
+        function checkoutWhatsApp() {
+            if(cart.length === 0) return;
+            const user = currentUserName ? `العميل: ${currentUserName}` : "عميل زائر";
+            let msg = `طلب جديد ELOMERA%0A${user}%0A----------%0A`;
+            cart.forEach(item => {
+                msg += `- ${item.name} | السعر: ${item.price} SAR%0A`;
+            });
+            msg += `----------%0Aالإجمالي: ${document.getElementById('cart-total').innerText} SAR`;
+            window.open(`https://wa.me/${myNumber}?text=${msg}`);
+        }
+
+        render();
+    </script>
+</body>
+</html>
